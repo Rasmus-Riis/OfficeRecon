@@ -73,7 +73,7 @@ class BatchAnalyzer:
         try:
             hash_md5 = hashlib.md5()
             with open(filepath, "rb") as f:
-                for chunk in iter(lambda: f.read(4096), b""): hash_md5.update(chunk)
+                for chunk in iter(lambda: f.read(65536), b""): hash_md5.update(chunk)
             return hash_md5.hexdigest()
         except: return "Error"
 
