@@ -58,3 +58,20 @@ def log_warning(msg):
 def log_danger(msg):
     """Prints an alert message in Red."""
     print(_strip_ansi(f"{RED}[ALERT]{RESET} {msg}"))
+
+def get_xml_text(tree, xpath, ns):
+    """Safely extracts text from an XML element using XPath.
+
+    Args:
+        tree: The lxml etree element.
+        xpath: The xpath string.
+        ns: The namespaces dictionary.
+
+    Returns:
+        The text content of the first matching element, or None if not found/empty.
+    """
+    try:
+        elements = tree.xpath(xpath, namespaces=ns)
+        return elements[0].text if elements and elements[0].text else None
+    except Exception:
+        return None

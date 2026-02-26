@@ -1,7 +1,7 @@
 import os
 import datetime
 import stat
-from utils.helpers import log_info, log_warning, log_danger, log_success, NS
+from utils.helpers import log_info, log_warning, log_danger, log_success, NS, get_xml_text
 
 class MetadataAnalyzer:
     def __init__(self, loader):
@@ -78,7 +78,7 @@ class MetadataAnalyzer:
         }
 
         for label, xpath in fields.items():
-            val = self._get_text(tree, xpath, odt_ns)
+            val = get_xml_text(tree, xpath, odt_ns)
             if val:
                 print(f"  {label:<20}: {val}")
 
@@ -92,7 +92,7 @@ class MetadataAnalyzer:
         fields = {'Title': '//dc:title', 'Author': '//dc:creator', 'Last Mod By': '//cp:lastModifiedBy', 
                   'Created': '//dcterms:created', 'Modified': '//dcterms:modified', 'Revision': '//cp:revision'}
         for l, x in fields.items():
-            val = self._get_text(tree, x, ns)
+            val = get_xml_text(tree, x, ns)
             if val: print(f"  {l:<20}: {val}")
 
     def _parse_app_props(self):
@@ -100,11 +100,11 @@ class MetadataAnalyzer:
         if not tree: return
         ns = {'ep': 'http://schemas.openxmlformats.org/officeDocument/2006/extended-properties'}
         print(f"\n{'[Extended App Stats]':<25}")
-        self.stats['time'] = int(self._get_text(tree, '//ep:TotalTime', ns) or 0)
-        self.stats['words'] = int(self._get_text(tree, '//ep:Words', ns) or 0)
+        self.stats['time'] = int(get_xml_text(tree, '//ep:TotalTime', ns) or 0)
+        self.stats['words'] = int(get_xml_text(tree, '//ep:Words', ns) or 0)
         print(f"  Total Edit Time     : {self.stats['time']} minutes")
         print(f"  Word Count          : {self.stats['words']}")
-        print(f"  Application         : {self._get_text(tree, '//ep:Application', ns)}")
+        print(f"  Application         : {get_xml_text(tree, '//ep:Application', ns)}")
 
     def _analyze_velocity(self):
         m = self.stats.get('time', 0)
@@ -134,7 +134,3 @@ class MetadataAnalyzer:
         if tree.xpath('//w:trackRevisions', namespaces=NS):
             print(f"\n[Settings]")
             log_info("Track Changes is ENABLED.")
-
-    def _get_text(self, tree, xpath, ns):
-        elements = tree.xpath(xpath, namespaces=ns)
-        return elements[0].text if elements and elements[0].text else None
