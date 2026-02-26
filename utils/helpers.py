@@ -1,4 +1,5 @@
 import sys
+import os
 
 # Namespaces for OOXML parsing (Word, Excel, PowerPoint)
 NS = {
@@ -58,3 +59,45 @@ def log_warning(msg):
 def log_danger(msg):
     """Prints an alert message in Red."""
     print(_strip_ansi(f"{RED}[ALERT]{RESET} {msg}"))
+
+def is_cloud_placeholder(filepath):
+    """Detect if file is a cloud placeholder (OneDrive, Dropbox, etc.)."""
+    try:
+        # Check file existence first
+        if not os.path.exists(filepath):
+            return False
+
+        # Skip check for temp files (from ZIP extraction)
+        if '\\Temp\\' in filepath or '/tmp/' in filepath:
+            return False
+
+        # Check file size - cloud placeholders are often 0 bytes or very small
+        size = os.path.getsize(filepath)
+        if size == 0:
+            return True
+
+        # On Windows, check FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
+        if sys.platform == 'win32':
+            import ctypes
+            FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS = 0x00400000
+            FILE_ATTRIBUTE_RECALL_ON_OPEN = 0x00040000
+            FILE_ATTRIBUTE_OFFLINE = 0x00001000
+
+            attrs = ctypes.windll.kernel32.GetFileAttributesW(filepath)
+            if attrs != -1:
+                if attrs & FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS:
+                    return True
+                if attrs & FILE_ATTRIBUTE_RECALL_ON_OPEN:
+                    return True
+                if attrs & FILE_ATTRIBUTE_OFFLINE:
+                    return True
+
+        # Check for common cloud placeholder indicators
+        # These files often have special attributes or are very small
+        if size < 100:  # Suspiciously small for an Office document
+            return True
+
+    except Exception:
+        # Minimal logging or silent failure as this is a helper
+        pass
+    return False

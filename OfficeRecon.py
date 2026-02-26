@@ -31,6 +31,7 @@ from gui.table import ForensicTable
 from gui.report import ReportWindow
 from utils.manual import MANUAL_TEXT
 from utils.exporter import export_to_excel
+from utils.helpers import is_cloud_placeholder
 from analyzers.batch import BatchAnalyzer
 from core.loader import DocLoader
 
@@ -335,32 +336,6 @@ class OfficeReconApp(ctk.CTk):
             self.log_event("SELECT", f"File: {path}")
             self.run_scan([path])
 
-    def _is_cloud_placeholder(self, filepath):
-        """Check if file is a cloud placeholder WITHOUT triggering download."""
-        try:
-            # Windows-specific check using file attributes
-            FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS = 0x00400000
-            FILE_ATTRIBUTE_RECALL_ON_OPEN = 0x00040000
-            FILE_ATTRIBUTE_OFFLINE = 0x00001000
-            FILE_ATTRIBUTE_SPARSE_FILE = 0x00000200
-            
-            attrs = ctypes.windll.kernel32.GetFileAttributesW(filepath)
-            
-            if attrs == -1:  # INVALID_FILE_ATTRIBUTES
-                return True
-            
-            # Check for cloud placeholder attributes
-            if attrs & FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS:
-                return True
-            if attrs & FILE_ATTRIBUTE_RECALL_ON_OPEN:
-                return True
-            if attrs & FILE_ATTRIBUTE_OFFLINE:
-                return True
-                
-        except Exception:
-            pass
-        return False
-    
     def _discover_files(self, path):
         files = []
         try:
@@ -370,8 +345,8 @@ class OfficeReconApp(ctk.CTk):
                     if f.lower().endswith(('.docx', '.odt', '.xlsx', '.pptx', '.zip', '.ods', '.odp')) and not f.startswith('~$'):
                         full_path = os.path.join(root, f)
                         
-                        # FIRST: Check if it's a cloud placeholder using Windows API
-                        if self._is_cloud_placeholder(full_path):
+                        # FIRST: Check if it's a cloud placeholder
+                        if is_cloud_placeholder(full_path):
                             self.log_event("SKIP", f"Skipped cloud placeholder: {f}")
                             continue
                         
@@ -436,15 +411,9 @@ class OfficeReconApp(ctk.CTk):
                 return False
             
             # Check for cloud placeholder files BEFORE trying to open them
-            try:
-                size = os.path.getsize(f)
-                if size == 0:
-                    self.log_event("SKIP", f"Cloud placeholder (0 bytes): {os.path.basename(f)}")
-                    return False
-                elif size < 100:
-                    self.log_event("WARN", f"Suspiciously small file ({size} bytes): {os.path.basename(f)}")
-            except:
-                pass
+            if is_cloud_placeholder(f):
+                self.log_event("SKIP", f"Cloud placeholder or invalid file: {os.path.basename(f)}")
+                return False
             
             d = scanner.analyze(f)
             d['full_path'] = f

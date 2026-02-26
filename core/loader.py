@@ -3,7 +3,7 @@ import os
 import signal
 import sys
 from lxml import etree
-from utils.helpers import log_danger
+from utils.helpers import log_danger, is_cloud_placeholder
 import logging
 
 # Setup simple file logging for loader
@@ -26,43 +26,9 @@ class DocLoader:
         self.file_type = "unknown" 
         self._validate()
 
-    def _is_cloud_placeholder(self):
-        """Detect if file is a cloud placeholder (OneDrive, Dropbox, etc.)."""
-        try:
-            # Skip check for temp files (from ZIP extraction)
-            if '\\Temp\\' in self.filepath or '/tmp/' in self.filepath:
-                return False
-            
-            # Check file existence first
-            if not os.path.exists(self.filepath):
-                return False
-            
-            # Check file size - cloud placeholders are often 0 bytes or very small
-            size = os.path.getsize(self.filepath)
-            if size == 0:
-                return True
-            
-            # On Windows, check FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS
-            if sys.platform == 'win32':
-                import ctypes
-                FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS = 0x00400000
-                attrs = ctypes.windll.kernel32.GetFileAttributesW(self.filepath)
-                if attrs != -1 and (attrs & FILE_ATTRIBUTE_RECALL_ON_DATA_ACCESS):
-                    return True
-            
-            # Check for common cloud placeholder indicators
-            # These files often have special attributes or are very small
-            if size < 100:  # Suspiciously small for an Office document
-                return True
-                
-        except Exception as e:
-            # Log to file instead of console
-            logging.warning(f"Error checking cloud status for {self.filepath}: {e}")
-        return False
-
     def _validate(self):
         # Check if it's a cloud placeholder BEFORE attempting to open
-        if self._is_cloud_placeholder():
+        if is_cloud_placeholder(self.filepath):
             # Silently skip cloud placeholders (no need to spam console)
             return
             
@@ -89,7 +55,7 @@ class DocLoader:
     def load(self):
         try:
             # Additional cloud check before opening
-            if self._is_cloud_placeholder():
+            if is_cloud_placeholder(self.filepath):
                 # Silently skip cloud placeholders (no need to spam console)
                 return False
             
