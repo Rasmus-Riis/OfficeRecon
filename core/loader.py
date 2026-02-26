@@ -6,12 +6,7 @@ from lxml import etree
 from utils.helpers import log_danger
 import logging
 
-# Setup simple file logging for loader
-logging.basicConfig(
-    filename=os.path.join(os.path.expanduser('~'), 'OfficeRecon_loader.log'),
-    level=logging.INFO,
-    format='%(asctime)s - %(levelname)s - %(message)s'
-)
+# Logging is now configured in the main entry point (OfficeRecon.py)
 
 class TimeoutError(Exception):
     pass

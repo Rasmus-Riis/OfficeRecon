@@ -27,6 +27,7 @@ if sys.stdout is None: sys.stdout = NullWriter()
 if sys.stderr is None: sys.stderr = NullWriter()
 
 # Modular Imports
+from utils.logger import setup_logging
 from gui.table import ForensicTable
 from gui.report import ReportWindow
 from utils.manual import MANUAL_TEXT
@@ -1096,5 +1097,6 @@ GitHub: https://github.com/Rasmus-Riis/OfficeRecon
         t.configure(state="disabled")
 
 if __name__ == "__main__":
+    setup_logging()
     app = OfficeReconApp()
     app.mainloop()
