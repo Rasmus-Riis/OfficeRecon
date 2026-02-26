@@ -19,8 +19,9 @@ class ReportWindow(ctk.CTkToplevel):
             self._create_author_tab(author_text)
         
         # Only create thumbnail tab if thumbnail exists
-        if self._has_thumbnail(filepath):
-            self._create_thumbnail_tab(filepath)
+        thumb_data = self._get_thumbnail_data(filepath)
+        if thumb_data:
+            self._create_thumbnail_tab(thumb_data)
 
     def _create_report_tab(self, text):
         tab = self.tabview.add("Forensic Report")
@@ -82,29 +83,26 @@ class ReportWindow(ctk.CTkToplevel):
                     except: pass
         tb.configure(state="disabled")
 
-    def _has_thumbnail(self, filepath):
-        """Check if file has a thumbnail without creating the tab."""
-        try:
-            l = DocLoader(filepath)
-            if l.load():
-                has_thumb = any("thumbnail" in f.lower() for f in l.zip_ref.namelist())
-                l.close()
-                return has_thumb
-        except:
-            return False
-        return False
-    
-    def _create_thumbnail_tab(self, filepath):
-        tab = self.tabview.add("Thumbnail")
+    def _get_thumbnail_data(self, filepath):
+        """Check if file is a thumbnail and return its data."""
         try:
             l = DocLoader(filepath)
             if l.load():
                 tf = next((f for f in l.zip_ref.namelist() if "thumbnail" in f.lower()), None)
+                data = None
                 if tf:
                     data = l.zip_ref.read(tf)
-                    img = Image.open(io.BytesIO(data))
-                    img.thumbnail((800,600))
-                    ci = ctk.CTkImage(img, size=img.size)
-                    ctk.CTkLabel(tab, image=ci, text="").pack(expand=True)
                 l.close()
+                return data
+        except:
+            return None
+        return None
+    
+    def _create_thumbnail_tab(self, data):
+        tab = self.tabview.add("Thumbnail")
+        try:
+            img = Image.open(io.BytesIO(data))
+            img.thumbnail((800,600))
+            ci = ctk.CTkImage(img, size=img.size)
+            ctk.CTkLabel(tab, image=ci, text="").pack(expand=True)
         except: pass
