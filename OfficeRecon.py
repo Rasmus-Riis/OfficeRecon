@@ -31,6 +31,7 @@ from gui.table import ForensicTable
 from gui.report import ReportWindow
 from utils.manual import MANUAL_TEXT
 from utils.exporter import export_to_excel
+from utils.logger import setup_logging
 from analyzers.batch import BatchAnalyzer
 from core.loader import DocLoader
 
@@ -1096,5 +1097,6 @@ GitHub: https://github.com/Rasmus-Riis/OfficeRecon
         t.configure(state="disabled")
 
 if __name__ == "__main__":
+    setup_logging()
     app = OfficeReconApp()
     app.mainloop()
